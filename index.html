@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>drive → lh3 converter</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#2563eb;
+      --success:#16a34a;
+      --danger:#dc2626;
+      --shadow: 0 6px 18px rgba(15,23,42,0.06);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:28px;
+      color:#0f172a;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:980px;
+      background:var(--card);
+      border-radius:14px;
+      box-shadow:var(--shadow);
+      padding:20px;
+      display:grid;
+      grid-template-columns: 1fr 420px;
+      gap:18px;
+    }
+
+    @media (max-width:880px){
+      .wrap{grid-template-columns:1fr}
+    }
+
+    header{
+      grid-column:1/-1;
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    header h1{
+      margin:0;font-size:18px;
+    }
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    .left{
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    label{
+      font-size:13px;
+      color:var(--muted);
+      display:block;
+    }
+
+    input[type="text"], textarea{
+      width:100%;
+      padding:12px 14px;
+      border-radius:10px;
+      border:1px solid #e6e9ef;
+      font-size:14px;
+      outline:none;
+      background:linear-gradient(180deg,#fff,#fbfdff);
+    }
+    textarea{min-height:74px; resize:vertical}
+
+    .row{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    button{
+      padding:10px 12px;
+      border-radius:10px;
+      border:0;
+      cursor:pointer;
+      font-weight:600;
+      font-size:14px;
+      background:var(--accent);
+      color:#fff;
+      box-shadow: 0 6px 14px rgba(37,99,235,0.12);
+    }
+    .btn-ghost{
+      background:transparent;
+      color:var(--accent);
+      border:1px solid rgba(37,99,235,0.12);
+      box-shadow:none;
+      font-weight:600;
+    }
+    .btn-copy {background:#0ea5a4}
+    .small{padding:8px 10px;font-size:13px;border-radius:8px}
+
+    .meta{
+      font-size:13px;color:var(--muted);
+      background:#fbfdff;border:1px solid #eef2ff;padding:10px;border-radius:8px;
+    }
+
+    /* right column - preview */
+    .right{
+      padding:12px;
+      border-left:1px dashed #eef2ff;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:center;
+      justify-content:flex-start;
+    }
+
+    @media (max-width:880px){
+      .right{border-left:0;border-top:1px dashed #eef2ff;padding-top:18px}
+    }
+
+    .preview-box{
+      width:100%;
+      background:linear-gradient(180deg,#ffffff,#fcfdff);
+      border-radius:12px;
+      border:1px solid #eef2ff;
+      padding:12px;
+      display:flex;
+      gap:12px;
+      flex-direction:column;
+      align-items:center;
+    }
+
+    .preview-img{
+      width:100%;
+      max-width:360px;
+      max-height:380px;
+      object-fit:contain;
+      border-radius:8px;
+      background:linear-gradient(180deg,#f8fafc,#f0f4ff);
+      border:1px solid #eef2ff;
+      padding:6px;
+    }
+
+    .links{
+      width:100%;
+      display:flex;
+      gap:8px;
+      flex-direction:column;
+    }
+
+    .note{
+      font-size:13px;color:var(--muted);
+    }
+
+    .status{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:13px;
+      color:white;
+    }
+    .status.ok{background:var(--success)}
+    .status.err{background:var(--danger)}
+    .small-muted{font-size:12px;color:var(--muted)}
+    footer{grid-column:1/-1;font-size:12px;color:var(--muted);text-align:right}
+  </style>
+</head>
+<body>
+  <main class="wrap" role="main" aria-labelledby="title">
+    <header>
+      <div style="flex:1">
+        <h1 id="title">drive → lh3 converter</h1>
+        <p>paste any google drive share link and get the lh3 googleusercontent url plus a preview</p>
+      </div>
+      <div style="text-align:right">
+        <div class="small-muted">responsive • copy to clipboard • preview</div>
+      </div>
+    </header>
+
+    <section class="left" aria-label="converter">
+      <div>
+        <label for="inputUrl">google drive share link</label>
+        <input id="inputUrl" type="text" placeholder="https://drive.google.com/file/d/FILE_ID/view?usp=sharing or https://drive.google.com/open?id=FILE_ID" />
+      </div>
+
+      <div class="row">
+        <button id="convertBtn">convert</button>
+        <button id="pasteBtn" class="btn-ghost small">paste from clipboard</button>
+        <button id="clearBtn" class="btn-ghost small">clear</button>
+      </div>
+
+      <div class="meta">
+        <div class="small-muted">results</div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-direction:column">
+          <input id="lh3Url" type="text" readonly />
+          <input id="ucUrl" type="text" readonly />
+          <div class="row" style="justify-content:flex-start;margin-top:6px">
+            <button id="copyLh3" class="btn-copy small">copy lh3 url</button>
+            <button id="copyUc" class="btn-copy small">copy uc?export=view url</button>
+            <button id="openLh3" class="small btn-ghost">open lh3</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label for="notes">notes</label>
+        <textarea id="notes" readonly>
+- lh3 link form: https://lh3.googleusercontent.com/d/FILE_ID
+- drive image must be shared publicly for preview to load
+- if preview fails, try the uc?export=view link or check sharing settings
+        </textarea>
+      </div>
+    </section>
+
+    <aside class="right" aria-label="preview">
+      <div class="preview-box" id="previewBox">
+        <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
+          <strong>preview</strong>
+          <span id="statusEl" class="status" style="display:none"></span>
+        </div>
+        <img id="previewImg" class="preview-img" alt="preview will appear here" src="" />
+        <div class="links" style="width:100%">
+          <div class="small-muted">image source</div>
+          <div id="srcText" class="small-muted" style="word-break:break-all"></div>
+        </div>
+      </div>
+
+      <div class="note" style="width:100%">
+        If the image does not show, confirm the file is set to Anyone with the link can view. The lh3 URL is usually good for direct embedding when file is publicly shared.
+      </div>
+    </aside>
+
+    <footer>
+      made for you — paste a google drive link and press convert
+    </footer>
+  </main>
+
+  <script>
+    // robust extractor for many google drive link variants
+    function extractDriveId(url){
+      if(!url || typeof url !== 'string') return null;
+      // trim
+      url = url.trim();
+
+      // Pattern list
+      const patterns = [
+        /\/file\/d\/([-\w]{10,})/, // /file/d/ID/
+        /(?:open\?id=)([-\w]{10,})/, // open?id=ID
+        /(?:id=)([-\w]{10,})/, // any id=ID
+        /\/d\/([-\\w]{10,})/, // /d/ID
+        /[-\w]{20,}/ // fallback: long id present somewhere (guarded)
+      ];
+
+      // try common patterns with capture groups first
+      for(const p of patterns.slice(0,4)){
+        const m = url.match(p);
+        if(m && m[1]) return m[1];
+      }
+
+      // fallback: search for 10+ length candidate token
+      const m = url.match(/[-\w]{10,}/g);
+      if(m && m.length){
+        // prefer the longest token
+        m.sort((a,b)=>b.length-a.length);
+        return m[0];
+      }
+      return null;
+    }
+
+    function buildLh3Url(id){
+      return id ? "https://lh3.googleusercontent.com/d/" + id : "";
+    }
+    function buildUcUrl(id){
+      return id ? "https://drive.google.com/uc?export=view&id=" + id : "";
+    }
+
+    // ui refs
+    const input = document.getElementById('inputUrl');
+    const convertBtn = document.getElementById('convertBtn');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const lh3El = document.getElementById('lh3Url');
+    const ucEl = document.getElementById('ucUrl');
+    const copyLh3 = document.getElementById('copyLh3');
+    const copyUc = document.getElementById('copyUc');
+    const openLh3 = document.getElementById('openLh3');
+    const previewImg = document.getElementById('previewImg');
+    const srcText = document.getElementById('srcText');
+    const statusEl = document.getElementById('statusEl');
+
+    function setStatus(type, text){
+      statusEl.style.display = 'inline-block';
+      statusEl.textContent = text;
+      statusEl.className = 'status ' + (type === 'ok' ? 'ok' : 'err');
+    }
+
+    function clearStatus(){
+      statusEl.style.display = 'none';
+      statusEl.textContent = '';
+      statusEl.className = 'status';
+    }
+
+    async function convertFrom(url){
+      clearStatus();
+      const id = extractDriveId(url);
+      if(!id){
+        setStatus('err','no id');
+        lh3El.value = '';
+        ucEl.value = '';
+        previewImg.src = '';
+        srcText.textContent = '';
+        return;
+      }
+      const lh3 = buildLh3Url(id);
+      const uc = buildUcUrl(id);
+
+      lh3El.value = lh3;
+      ucEl.value = uc;
+      srcText.textContent = lh3;
+
+      // try to load image into preview using uc url first (more official)
+      try{
+        await loadPreviewImage(uc);
+        setStatus('ok','preview loaded');
+      }catch(e1){
+        // fallback to lh3 url
+        try{
+          await loadPreviewImage(lh3);
+          setStatus('ok','preview loaded (lh3)');
+          srcText.textContent = lh3;
+        }catch(e2){
+          previewImg.src = '';
+          setStatus('err','preview failed');
+        }
+      }
+    }
+
+    // returns a Promise that resolves when the image loads or rejects on error or timeout
+    function loadPreviewImage(url, timeout = 8000){
+      return new Promise((resolve, reject) => {
+        if(!url) return reject(new Error('no url'));
+        const img = new Image();
+        let timed = false;
+        const to = setTimeout(() => {
+          timed = true;
+          img.src = ''; // cancel
+          reject(new Error('timeout'));
+        }, timeout);
+
+        img.onload = () => {
+          if(timed) return;
+          clearTimeout(to);
+          previewImg.src = url;
+          resolve();
+        };
+        img.onerror = () => {
+          if(timed) return;
+          clearTimeout(to);
+          reject(new Error('load error'));
+        };
+        // some browsers need crossOrigin null to attempt CORS
+        try{ img.crossOrigin = "anonymous"; }catch(e){}
+        img.src = url;
+      });
+    }
+
+    // event handlers
+    convertBtn.addEventListener('click', ()=> convertFrom(input.value));
+    input.addEventListener('keydown', (ev)=> { if(ev.key === 'Enter'){ ev.preventDefault(); convertFrom(input.value); }});
+    clearBtn.addEventListener('click', ()=> {
+      input.value = '';
+      lh3El.value = '';
+      ucEl.value = '';
+      previewImg.src = '';
+      srcText.textContent = '';
+      clearStatus();
+    });
+
+    pasteBtn.addEventListener('click', async ()=>{
+      try{
+        const text = await navigator.clipboard.readText();
+        input.value = text || '';
+        convertFrom(input.value);
+      }catch(err){
+        // fallback: focus the input for manual paste
+        input.focus();
+      }
+    });
+
+    copyLh3.addEventListener('click', async ()=>{
+      const v = lh3El.value;
+      if(!v) return navigator.clipboard.writeText('').catch(()=>{});
+      await navigator.clipboard.writeText(v);
+      copyLh3.textContent = 'copied';
+      setTimeout(()=> copyLh3.textContent = 'copy lh3 url', 1400);
+    });
+
+    copyUc.addEventListener('click', async ()=>{
+      const v = ucEl.value;
+      if(!v) return;
+      await navigator.clipboard.writeText(v);
+      copyUc.textContent = 'copied';
+      setTimeout(()=> copyUc.textContent = 'copy uc?export=view url', 1400);
+    });
+
+    openLh3.addEventListener('click', ()=> {
+      const v = lh3El.value || ucEl.value;
+      if(!v) return;
+      window.open(v, '_blank', 'noopener,noreferrer');
+    });
+
+    // try convert if user drops a link
+    document.addEventListener('paste', (e)=>{
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if(!text) return;
+      // if the current focus isn't the input, auto-fill and convert
+      if(document.activeElement !== input){
+        input.value = text;
+        convertFrom(text);
+      }
+    });
+
+    // small UX: if page loaded with "?u=" query param, auto-fill and convert
+    (function autoFromQuery(){
+      try{
+        const qp = new URLSearchParams(location.search);
+        const u = qp.get('u');
+        if(u){
+          input.value = u;
+          convertFrom(u);
+        }
+      }catch(e){}
+    })();
+  </script>
+</body>
+</html>
